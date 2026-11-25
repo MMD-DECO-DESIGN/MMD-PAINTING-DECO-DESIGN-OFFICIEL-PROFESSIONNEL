@@ -378,7 +378,10 @@ async function loadAdminAnalytics(range) {
     adminRefreshAnalyticsButton.disabled = true;
     window.mmdSetTranslatedText(adminAnalyticsStatus, "Loading website analytics...");
     try {
-        const parameters = new URLSearchParams(range);
+        const parameters = new URLSearchParams({
+            start: range.startDate,
+            end: range.endDate,
+        });
         const result = await requestJson(`${adminAnalyticsApiUrl}?${parameters.toString()}`);
         if (!isAdminAnalyticsResponse(result)) {
             throw new Error("The server returned analytics in an unexpected format.");
