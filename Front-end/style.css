@@ -12,7 +12,13 @@
     --shadow: 0 10px 30px -8px rgba(15, 44, 89, 0.12);
     --shadow-lg: 0 20px 40px -12px rgba(15, 44, 89, 0.18);
     --radius: 16px;
-    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition:
+        transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 * {
@@ -55,6 +61,32 @@ ul {
     width: 92%;
     max-width: 1180px;
     margin: 0 auto;
+}
+
+.skip-link {
+    position: absolute;
+    top: 0;
+    left: 1rem;
+    z-index: 2000;
+    padding: 0.75rem 1rem;
+    transform: translateY(-150%);
+    border-radius: 0 0 0.5rem 0.5rem;
+    background: var(--primary);
+    color: var(--white);
+    font-weight: 700;
+}
+
+.skip-link:focus-visible {
+    transform: translateY(0);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
 }
 
 /* ========== BUTTONS ========== */
@@ -228,8 +260,16 @@ header {
     justify-content: space-between;
     width: 28px;
     height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     cursor: pointer;
     z-index: 1001;
+}
+
+.hamburger:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 5px;
 }
 
 .hamburger span {
@@ -1765,12 +1805,15 @@ footer {
         gap: 28px;
         box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
         transform: translateX(100%);
-        transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        visibility: hidden;
+        transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.35s;
         z-index: 999;
     }
 
     .nav-links.active {
         transform: translateX(0);
+        visibility: visible;
+        transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
     }
 
     .nav-links a {
@@ -1859,5 +1902,21 @@ footer {
 
     .home-team-photos img {
         height: 320px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-delay: 0s !important;
+        transition-duration: 0.01ms !important;
     }
 }

@@ -12,6 +12,8 @@ interface Window {
 }
 
 const mmdFrenchTranslations: Record<string, string> = {
+  "Skip to content": "Passer au contenu",
+  "Toggle navigation menu": "Ouvrir ou fermer le menu de navigation",
   "MMD DECO Design Official | Painting & Design":
     "MMD DECO Design Official | Peinture et design",
   "About | MMD PAINTING": "À propos | MMD PAINTING",

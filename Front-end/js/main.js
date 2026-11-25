@@ -1,19 +1,30 @@
 "use strict";
 const hamburger = document.getElementById("hamburger");
 const navLinks = document.getElementById("navLinks");
-if (!(hamburger instanceof HTMLElement)) {
+if (!(hamburger instanceof HTMLButtonElement)) {
     throw new Error('The navigation menu is missing the "#hamburger" element.');
 }
 if (!(navLinks instanceof HTMLElement)) {
     throw new Error('The navigation menu is missing the "#navLinks" element.');
 }
-hamburger.addEventListener("click", () => {
-    hamburger.classList.toggle("active");
-    navLinks.classList.toggle("active");
+const hamburgerButton = hamburger;
+const navigationLinks = navLinks;
+function setNavigationOpen(isOpen) {
+    hamburgerButton.classList.toggle("active", isOpen);
+    navigationLinks.classList.toggle("active", isOpen);
+    hamburgerButton.setAttribute("aria-expanded", String(isOpen));
+}
+hamburgerButton.addEventListener("click", () => {
+    setNavigationOpen(!hamburgerButton.classList.contains("active"));
 });
-navLinks.querySelectorAll("a").forEach((link) => {
+navigationLinks.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
-        hamburger.classList.remove("active");
-        navLinks.classList.remove("active");
+        setNavigationOpen(false);
     });
+});
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && hamburgerButton.classList.contains("active")) {
+        setNavigationOpen(false);
+        hamburgerButton.focus();
+    }
 });

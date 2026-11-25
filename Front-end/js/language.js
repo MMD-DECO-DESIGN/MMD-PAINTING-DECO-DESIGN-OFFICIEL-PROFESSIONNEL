@@ -1,5 +1,7 @@
 "use strict";
 const mmdFrenchTranslations = {
+    "Skip to content": "Passer au contenu",
+    "Toggle navigation menu": "Ouvrir ou fermer le menu de navigation",
     "MMD DECO Design Official | Painting & Design": "MMD DECO Design Official | Peinture et design",
     "About | MMD PAINTING": "À propos | MMD PAINTING",
     "Services | MMD DECO Design Official": "Services | MMD DECO Design Official",

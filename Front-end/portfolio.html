@@ -30,6 +30,7 @@
     <meta name="twitter:image:alt" content="MMD DECO painting and decoration team serving The Gambia and Senegal">
 </head>
 <body>
+    <a class="skip-link" href="#mainContent">Skip to content</a>
     <header>
         <div class="container">
             <nav class="navbar">
@@ -53,16 +54,16 @@
                 </ul>
 
                 <button type="button" class="install-app-button" id="installAppButton" hidden>Install app</button>
-                <div class="hamburger" id="hamburger">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </div>
+                <button type="button" class="hamburger" id="hamburger" aria-label="Toggle navigation menu" aria-controls="navLinks" aria-expanded="false">
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                    <span aria-hidden="true"></span>
+                </button>
             </nav>
         </div>
     </header>
 
-    <main>
+    <main id="mainContent">
         <section class="page-hero">
             <div class="container">
                 <h1>Our Work</h1>
@@ -74,17 +75,17 @@
             <div class="container">
                 <div class="section-title">
                     <h2 id="featuredWorkHeading">Recent Project Spotlight</h2>
-                    <p>One of our recent interior refreshes.</p>
+                    <p>A decorative feature wall and detailed ceiling finish by the MMD team.</p>
                 </div>
                 <article class="project-feature-card">
                     <picture>
                         <source srcset="images/recent-hallway-project.webp" type="image/webp">
-                        <img src="images/recent-hallway-project.png" alt="Recently finished hallway with soft blue walls and white trim" width="720" height="1085" fetchpriority="high">
+                        <img src="images/recent-hallway-project.png" alt="Gold-trimmed teal feature wall and decorative ceiling" width="768" height="819" fetchpriority="high">
                     </picture>
                     <div class="project-feature-copy">
-                        <p class="project-feature-category">Interior Painting</p>
-                        <h3>Blue Hallway Refresh</h3>
-                        <p>Soft blue walls, crisp white trim, and a bright finish make this hallway feel fresh and welcoming.</p>
+                        <p class="project-feature-category">Decorative Finishes</p>
+                        <h3>Gold &amp; Teal Feature Wall</h3>
+                        <p>A bold teal feature wall, gold detailing, and a finished decorative ceiling.</p>
                         <a class="btn" href="contact.html">Request Free Quote</a>
                     </div>
                 </article>

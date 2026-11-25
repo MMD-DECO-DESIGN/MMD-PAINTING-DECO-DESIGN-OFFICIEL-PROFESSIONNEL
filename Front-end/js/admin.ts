@@ -581,6 +581,8 @@ function renderAdminWorks(works: AdminWork[]): void {
     const image = document.createElement("img");
     image.src = window.mmdApiUrl(work.imageUrl);
     image.alt = work.title;
+    image.width = 768;
+    image.height = 1024;
     image.loading = "lazy";
     image.setAttribute("translate", "no");
 
