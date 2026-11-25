@@ -441,7 +441,7 @@ function renderAdminAnalytics(analytics: AdminAnalyticsResponse): void {
   adminAnalyticsSummary.replaceChildren();
   for (const [label, count] of [
     ["Page views", analytics.totals.pageViews],
-    ["Estimated unique browsers", analytics.totals.uniqueVisitors],
+    ["Estimated visitors", analytics.totals.uniqueVisitors],
   ] as const) {
     const card = document.createElement("article");
     card.className = "analytics-card";

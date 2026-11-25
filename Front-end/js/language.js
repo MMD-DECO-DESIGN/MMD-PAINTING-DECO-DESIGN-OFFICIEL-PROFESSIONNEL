@@ -313,7 +313,7 @@ const mmdFrenchTranslations = {
     "Daily activity": "Activité quotidienne",
     "Most viewed pages": "Pages les plus consultées",
     "Page views": "Pages vues",
-    "Estimated unique browsers": "Navigateurs uniques estimés",
+    "Estimated visitors": "Visiteurs estimés",
     "Loading website analytics...": "Chargement des statistiques du site...",
     "Page views: {count}": "Pages vues : {count}",
     "{views} views · {visitors} browsers": "{views} pages vues · {visitors} navigateurs",

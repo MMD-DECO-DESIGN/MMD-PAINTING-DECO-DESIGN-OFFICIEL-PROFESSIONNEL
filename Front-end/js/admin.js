@@ -318,7 +318,7 @@ function renderAdminAnalytics(analytics) {
     adminAnalyticsSummary.replaceChildren();
     for (const [label, count] of [
         ["Page views", analytics.totals.pageViews],
-        ["Estimated unique browsers", analytics.totals.uniqueVisitors],
+        ["Estimated visitors", analytics.totals.uniqueVisitors],
     ]) {
         const card = document.createElement("article");
         card.className = "analytics-card";
