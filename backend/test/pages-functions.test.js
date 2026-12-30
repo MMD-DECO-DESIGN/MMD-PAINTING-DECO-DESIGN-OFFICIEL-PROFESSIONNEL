@@ -12,6 +12,17 @@ function createEnvironment() {
     quotes: [],
     comments: [],
     works: [],
+    teamMembers: [
+      {
+        id: "owner",
+        name: "Mustapha Jallow",
+        job_title: "Owner",
+        phone: "",
+        profile_image_key: null,
+        role: "owner",
+        created_at: "2026-12-30T00:00:00.000Z",
+      },
+    ],
     analyticsViews: [],
     analyticsVisitors: [],
   };
@@ -85,6 +96,16 @@ function createEnvironment() {
               image_key: fifth,
               created_at: sixth,
             });
+          } else if (sql.startsWith("INSERT INTO team_members")) {
+            tables.teamMembers.push({
+              id: first,
+              name: second,
+              job_title: third,
+              phone: fourth,
+              profile_image_key: fifth,
+              role: "employee",
+              created_at: sixth,
+            });
           } else if (sql.startsWith("DELETE FROM works")) {
             tables.works = tables.works.filter((work) => work.id !== first);
           } else if (sql.startsWith("INSERT INTO analytics_daily_views")) {
@@ -136,6 +157,49 @@ function createEnvironment() {
               tables.works.find((work) => work.id === this.values[0]) ?? null
             );
           }
+          if (sql.startsWith("SELECT id, profile_image_key FROM team_members")) {
+            return (
+              tables.teamMembers.find(
+                (member) =>
+                  member.id === "owner" && member.role === "owner",
+              ) ?? null
+            );
+          }
+          if (
+            sql.startsWith(
+              "SELECT id, role, profile_image_key FROM team_members",
+            )
+          ) {
+            return (
+              tables.teamMembers.find(
+                (member) => member.id === this.values[0],
+              ) ?? null
+            );
+          }
+          if (
+            sql.startsWith(
+              "SELECT profile_image_key FROM team_members",
+            )
+          ) {
+            return (
+              tables.teamMembers.find(
+                (member) => member.id === this.values[0],
+              ) ?? null
+            );
+          }
+          if (sql.startsWith("UPDATE team_members")) {
+            const owner = tables.teamMembers.find(
+              (member) => member.id === "owner" && member.role === "owner",
+            );
+            if (!owner) {
+              return null;
+            }
+            owner.name = this.values[0];
+            owner.job_title = this.values[1];
+            owner.phone = this.values[2];
+            owner.profile_image_key = this.values[3];
+            return owner;
+          }
           if (sql.startsWith("UPDATE comments SET status")) {
             const review = tables.comments.find(
               (comment) =>
@@ -155,6 +219,19 @@ function createEnvironment() {
               return { id: review.id };
             }
             return null;
+          }
+          if (sql.startsWith("DELETE FROM team_members")) {
+            const member = tables.teamMembers.find(
+              (entry) =>
+                entry.id === this.values[0] && entry.role === "employee",
+            );
+            if (!member) {
+              return null;
+            }
+            tables.teamMembers = tables.teamMembers.filter(
+              (entry) => entry.id !== member.id,
+            );
+            return { id: member.id };
           }
           if (sql.startsWith("SELECT COALESCE(SUM(view_count)")) {
             return {
@@ -192,6 +269,14 @@ function createEnvironment() {
               ? tables.quotes
             : sql.startsWith("SELECT id, title, category")
               ? tables.works
+              : sql.startsWith("SELECT id, name, job_title, phone")
+                ? [...tables.teamMembers].sort((left, right) =>
+                    left.role === "owner"
+                      ? -1
+                      : right.role === "owner"
+                        ? 1
+                        : left.created_at.localeCompare(right.created_at),
+                  )
               : sql.startsWith("SELECT visit_day, SUM(view_count)")
                 ? Array.from(
                     tables.analyticsViews
@@ -247,12 +332,16 @@ function createEnvironment() {
           if (!records) {
             throw new Error(`Unexpected SQL in test: ${sql}`);
           }
-          return {
-            results: [...records].sort((left, right) =>
+          const orderedRecords = [...records];
+          if (!sql.startsWith("SELECT id, name, job_title, phone")) {
+            orderedRecords.sort((left, right) =>
               String(right.created_at ?? right.visit_day ?? "").localeCompare(
                 String(left.created_at ?? left.visit_day ?? ""),
               ),
-            ),
+            );
+          }
+          return {
+            results: orderedRecords,
           };
         },
       };
@@ -324,6 +413,33 @@ function pngUpload() {
     ),
     "project.png",
   );
+  return form;
+}
+
+function teamProfileForm({
+  name = "Team member",
+  jobTitle = "Painter",
+  phone = "+220 1234567",
+  photo,
+} = {}) {
+  const form = new FormData();
+  form.set("name", name);
+  form.set("jobTitle", jobTitle);
+  form.set("phone", phone);
+  if (photo) {
+    form.set(
+      "photo",
+      new Blob(
+        [
+          Uint8Array.from([
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+          ]),
+        ],
+        { type: "image/png" },
+      ),
+      "profile.png",
+    );
+  }
   return form;
 }
 
@@ -882,6 +998,161 @@ test("reports disabled work uploads when the R2 binding is unavailable", async (
   });
   assert.equal(imageResponse.status, 503);
   assert.equal(imageResponse.headers.get("cache-control"), "no-store");
+});
+
+test("protects team profiles, keeps the owner first, and prevents owner deletion", async () => {
+  const env = createEnvironment();
+  const unauthorized = await onRequest({
+    request: makeRequest("/api/team"),
+    env,
+  });
+  assert.equal(unauthorized.status, 401);
+
+  const deniedCreate = await onRequest({
+    request: makeRequest("/api/team", {
+      method: "POST",
+      body: teamProfileForm(),
+    }),
+    env,
+  });
+  assert.equal(deniedCreate.status, 401);
+
+  const invalidProfile = await onRequest({
+    request: makeRequest("/api/team", {
+      method: "POST",
+      headers: { "X-Admin-Key": adminApiKey },
+      body: teamProfileForm({ name: "" }),
+    }),
+    env,
+  });
+  assert.equal(invalidProfile.status, 400);
+  assert.equal(env.tables.teamMembers.length, 1);
+
+  const created = await onRequest({
+    request: makeRequest("/api/team", {
+      method: "POST",
+      headers: { "X-Admin-Key": adminApiKey },
+      body: teamProfileForm({ name: "Awa Jallow", phone: "" }),
+    }),
+    env,
+  });
+  assert.equal(created.status, 201);
+  const { member } = await created.json();
+  assert.equal(member.name, "Awa Jallow");
+  assert.equal(member.jobTitle, "Painter");
+  assert.equal(member.phone, "");
+  assert.equal(member.role, "employee");
+  assert.equal(member.profilePhotoUrl, null);
+
+  const listed = await onRequest({
+    request: makeRequest("/api/team", {
+      headers: { "X-Admin-Key": adminApiKey },
+    }),
+    env,
+  });
+  assert.equal(listed.status, 200);
+  const listedTeam = (await listed.json()).team;
+  assert.equal(listedTeam[0].id, "owner");
+  assert.ok(listedTeam.some(({ id }) => id === member.id));
+
+  const updatedOwner = await onRequest({
+    request: makeRequest("/api/team/owner", {
+      method: "PUT",
+      headers: { "X-Admin-Key": adminApiKey },
+      body: teamProfileForm({
+        name: "Mustapha Jallow",
+        jobTitle: "Owner",
+        phone: "+220 5550102",
+      }),
+    }),
+    env,
+  });
+  assert.equal(updatedOwner.status, 200);
+  assert.equal((await updatedOwner.json()).member.name, "Mustapha Jallow");
+
+  const deniedOwnerDelete = await onRequest({
+    request: makeRequest("/api/team/owner", {
+      method: "DELETE",
+      headers: { "X-Admin-Key": adminApiKey },
+    }),
+    env,
+  });
+  assert.equal(deniedOwnerDelete.status, 403);
+  assert.equal(env.tables.teamMembers[0].id, "owner");
+
+  const deleted = await onRequest({
+    request: makeRequest(`/api/team/${member.id}`, {
+      method: "DELETE",
+      headers: { "X-Admin-Key": adminApiKey },
+    }),
+    env,
+  });
+  assert.equal(deleted.status, 204);
+  assert.deepEqual(
+    env.tables.teamMembers.map(({ id }) => id),
+    ["owner"],
+  );
+});
+
+test("stores team photos privately and removes them with employee profiles", async () => {
+  const env = createEnvironment();
+  const created = await onRequest({
+    request: makeRequest("/api/team", {
+      method: "POST",
+      headers: { "X-Admin-Key": adminApiKey },
+      body: teamProfileForm({ photo: true }),
+    }),
+    env,
+  });
+  assert.equal(created.status, 201);
+  const { member } = await created.json();
+  const profile = env.tables.teamMembers.find(
+    (entry) => entry.id === member.id,
+  );
+  assert.ok(profile.profile_image_key.startsWith("team/"));
+  assert.ok(env.images.has(profile.profile_image_key));
+  assert.equal(member.profilePhotoUrl, `/api/team/${member.id}/photo`);
+
+  const unauthorizedPhoto = await onRequest({
+    request: makeRequest(member.profilePhotoUrl),
+    env,
+  });
+  assert.equal(unauthorizedPhoto.status, 401);
+
+  const photo = await onRequest({
+    request: makeRequest(member.profilePhotoUrl, {
+      headers: { "X-Admin-Key": adminApiKey },
+    }),
+    env,
+  });
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get("content-type"), "image/png");
+  assert.equal(photo.headers.get("cache-control"), "no-store");
+
+  const deleted = await onRequest({
+    request: makeRequest(`/api/team/${member.id}`, {
+      method: "DELETE",
+      headers: { "X-Admin-Key": adminApiKey },
+    }),
+    env,
+  });
+  assert.equal(deleted.status, 204);
+  assert.equal(env.images.has(profile.profile_image_key), false);
+});
+
+test("reports when private team-photo storage is not configured", async () => {
+  const env = createEnvironment();
+  delete env.WORK_IMAGES;
+
+  const response = await onRequest({
+    request: makeRequest("/api/team", {
+      headers: { "X-Admin-Key": adminApiKey },
+    }),
+    env,
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).profilePhotosEnabled, false);
 });
 
 test("limits API requests by client IP", async () => {
