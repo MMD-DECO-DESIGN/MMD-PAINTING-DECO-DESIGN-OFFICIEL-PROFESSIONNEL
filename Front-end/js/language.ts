@@ -451,6 +451,72 @@ const mmdFrenchTranslations: Record<string, string> = {
     "Gérez les demandes de devis et les photos de projets",
   "Admin access": "Accès administrateur",
   "Admin dashboard": "Tableau de bord administrateur",
+  "Team management": "Gestion de l'équipe",
+  "Manage the owner and employee profiles. Team details and profile photos are visible only to administrators.":
+    "Gérez les profils du propriétaire et des employés. Les coordonnées de l'équipe et les photos de profil sont réservées aux administrateurs.",
+  "Show team manager": "Afficher la gestion de l'équipe",
+  "Hide team manager": "Masquer la gestion de l'équipe",
+  "Loading team profiles...": "Chargement des profils de l'équipe...",
+  "Could not load team profiles. {message}":
+    "Impossible de charger les profils de l'équipe. {message}",
+  "The server returned team profiles in an unexpected format.":
+    "Le serveur a renvoyé les profils de l'équipe dans un format inattendu.",
+  Owner: "Propriétaire",
+  Employee: "Employé",
+  "Team member": "Membre de l'équipe",
+  "Edit owner profile": "Modifier le profil du propriétaire",
+  "Owner name": "Nom du propriétaire",
+  "Employee name": "Nom de l'employé",
+  "Job title": "Fonction",
+  "Phone number": "Numéro de téléphone",
+  "Phone number (optional)": "Numéro de téléphone (facultatif)",
+  "Profile photo (optional; JPEG, PNG, or WebP; up to 6 MB)":
+    "Photo de profil (facultative ; JPEG, PNG ou WebP ; 6 Mo maximum)",
+  "Profile photos are unavailable until profile storage is configured.":
+    "Les photos de profil seront disponibles lorsque le stockage sera configuré.",
+  "Leave the photo blank to keep the current profile photo.":
+    "Laissez la photo vide pour conserver la photo de profil actuelle.",
+  "Save owner profile": "Enregistrer le profil du propriétaire",
+  "Saving owner profile...":
+    "Enregistrement du profil du propriétaire...",
+  "Owner profile saved.": "Profil du propriétaire enregistré.",
+  "Owner profile saved, but the team list could not be refreshed.":
+    "Profil du propriétaire enregistré, mais la liste de l'équipe n'a pas pu être actualisée.",
+  "Could not save the owner profile.":
+    "Impossible d'enregistrer le profil du propriétaire.",
+  "Add an employee": "Ajouter un employé",
+  "Add employee": "Ajouter un employé",
+  "Adding employee profile...": "Ajout du profil de l'employé...",
+  "Employee profile added.": "Profil de l'employé ajouté.",
+  "Employee profile added, but the team list could not be refreshed.":
+    "Profil de l'employé ajouté, mais la liste de l'équipe n'a pas pu être actualisée.",
+  'Delete "{name}" from the team?':
+    'Supprimer le profil de "{name}" de l’équipe ?',
+  "Deleting employee profile...": "Suppression du profil de l'employé...",
+  "Employee profile deleted.": "Profil de l'employé supprimé.",
+  "Employee profile deleted, but the team list could not be refreshed.":
+    "Profil de l'employé supprimé, mais la liste de l'équipe n'a pas pu être actualisée.",
+  "Could not delete the employee profile.":
+    "Impossible de supprimer le profil de l'employé.",
+  "Team management is not configured. Set ADMIN_API_KEY on the server.":
+    "La gestion de l'équipe n'est pas configurée. Définissez ADMIN_API_KEY sur le serveur.",
+  "Request must use multipart form data.":
+    "La requête doit utiliser un formulaire multipart.",
+  "Request must be valid multipart form data.":
+    "Le formulaire multipart est invalide.",
+  "Name is required and must be 120 characters or fewer.":
+    "Le nom est obligatoire et ne doit pas dépasser 120 caractères.",
+  "Job title must be 80 characters or fewer and phone is required.":
+    "La fonction ne doit pas dépasser 80 caractères et le téléphone est obligatoire.",
+  "Profile photo must be an uploaded image.":
+    "La photo de profil doit être une image importée.",
+  "Team profile photos are not configured. Configure the WORK_IMAGES R2 binding.":
+    "Les photos de profil de l'équipe ne sont pas configurées. Configurez la liaison R2 WORK_IMAGES.",
+  "Owner profile was not found.": "Profil du propriétaire introuvable.",
+  "Team profile photo not found.": "Photo de profil de l'équipe introuvable.",
+  "Team member not found.": "Membre de l'équipe introuvable.",
+  "The owner profile cannot be deleted.":
+    "Le profil du propriétaire ne peut pas être supprimé.",
   "Enter the admin key configured on the backend.":
     "Saisissez la clé administrateur configurée sur le serveur.",
   "Review website traffic, quote requests, customer reviews, and project photos":

@@ -62,6 +62,20 @@ interface AdminAnalyticsResponse {
   pages: AdminAnalyticsPage[];
 }
 
+interface AdminTeamMember {
+  id: string;
+  name: string;
+  jobTitle: string;
+  phone: string;
+  role: "owner" | "employee";
+  profilePhotoUrl: string | null;
+}
+
+interface AdminTeamResponse {
+  team: AdminTeamMember[];
+  profilePhotosEnabled: boolean;
+}
+
 const keyForm = document.getElementById("adminKeyForm");
 const keyInput = document.getElementById("adminKey");
 const adminPanel = document.getElementById("adminPanel");
@@ -88,11 +102,22 @@ const refreshAnalyticsButton = document.getElementById("refreshAnalytics");
 const applyAnalyticsRangeButton = document.getElementById(
   "applyAnalyticsRange",
 );
+const teamManagerToggle = document.getElementById("toggleTeamManager");
+const teamManagerPanel = document.getElementById("teamManagementPanel");
+const adminTeamList = document.getElementById("adminTeamList");
+const employeeForm = document.getElementById("employeeForm");
+const teamStatus = document.getElementById("teamStatus");
+const employeePhotoInputElement = document.getElementById("employeePhoto");
+const employeePhotoAvailabilityElement = document.getElementById(
+  "employeePhotoAvailability",
+);
 const adminApiUrl = window.mmdApiUrl("/api/works");
 const adminQuotesApiUrl = window.mmdApiUrl("/api/quotes");
 const adminReviewsApiUrl = window.mmdApiUrl("/api/comments");
 const adminAnalyticsApiUrl = window.mmdApiUrl("/api/analytics");
+const adminTeamApiUrl = window.mmdApiUrl("/api/team");
 let currentAdminKey = "";
+const teamPhotoObjectUrls: string[] = [];
 
 if (!(keyForm instanceof HTMLFormElement)) {
   throw new Error('The admin page is missing the "#adminKeyForm" form.');
@@ -166,6 +191,27 @@ if (!(refreshAnalyticsButton instanceof HTMLButtonElement)) {
 if (!(applyAnalyticsRangeButton instanceof HTMLButtonElement)) {
   throw new Error('The admin page is missing the "#applyAnalyticsRange" button.');
 }
+if (!(teamManagerToggle instanceof HTMLButtonElement)) {
+  throw new Error('The admin page is missing the "#toggleTeamManager" button.');
+}
+if (!(teamManagerPanel instanceof HTMLElement)) {
+  throw new Error('The admin page is missing the "#teamManagementPanel" section.');
+}
+if (!(adminTeamList instanceof HTMLElement)) {
+  throw new Error('The admin page is missing the "#adminTeamList" list.');
+}
+if (!(employeeForm instanceof HTMLFormElement)) {
+  throw new Error('The admin page is missing the "#employeeForm" form.');
+}
+if (!(teamStatus instanceof HTMLElement)) {
+  throw new Error('The admin page is missing the "#teamStatus" status area.');
+}
+if (!(employeePhotoInputElement instanceof HTMLInputElement)) {
+  throw new Error('The admin page is missing the "#employeePhoto" field.');
+}
+if (!(employeePhotoAvailabilityElement instanceof HTMLElement)) {
+  throw new Error('The admin page is missing the "#employeePhotoAvailability" status.');
+}
 
 const adminKeyForm: HTMLFormElement = keyForm;
 const adminKeyInput: HTMLInputElement = keyInput;
@@ -192,6 +238,14 @@ const adminAnalyticsEndDate: HTMLInputElement = analyticsEndDateInput;
 const adminRefreshAnalyticsButton: HTMLButtonElement = refreshAnalyticsButton;
 const adminApplyAnalyticsRangeButton: HTMLButtonElement =
   applyAnalyticsRangeButton;
+const adminTeamManagerToggle: HTMLButtonElement = teamManagerToggle;
+const adminTeamManagerPanel: HTMLElement = teamManagerPanel;
+const adminTeamContainer: HTMLElement = adminTeamList;
+const adminEmployeeForm: HTMLFormElement = employeeForm;
+const adminTeamStatus: HTMLElement = teamStatus;
+const adminEmployeePhotoInput: HTMLInputElement = employeePhotoInputElement;
+const adminEmployeePhotoAvailability: HTMLElement =
+  employeePhotoAvailabilityElement;
 const initialAnalyticsEndDate = new Date().toISOString().slice(0, 10);
 const initialAnalyticsStartDate = new Date(
   `${initialAnalyticsEndDate}T00:00:00.000Z`,
@@ -208,9 +262,15 @@ const workImage = adminWorkForm.querySelector<HTMLInputElement>("#workImage");
 const uploadButton = adminWorkForm.querySelector<HTMLButtonElement>(
   'button[type="submit"]',
 );
+const employeeAddButton = adminEmployeeForm.querySelector<HTMLButtonElement>(
+  'button[type="submit"]',
+);
 
 if (!workImage) {
   throw new Error("The recent-work form is missing its photo field.");
+}
+if (!employeeAddButton) {
+  throw new Error("The employee form is missing its submit button.");
 }
 
 function isAdminWork(value: unknown): value is AdminWork {
@@ -226,6 +286,39 @@ function isAdminWork(value: unknown): value is AdminWork {
     typeof record.imageUrl === "string" &&
     typeof record.createdAt === "string"
   );
+}
+
+function isAdminTeamMember(value: unknown): value is AdminTeamMember {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.id === "string" &&
+    typeof record.name === "string" &&
+    typeof record.jobTitle === "string" &&
+    typeof record.phone === "string" &&
+    (record.role === "owner" || record.role === "employee") &&
+    (record.profilePhotoUrl === null ||
+      typeof record.profilePhotoUrl === "string")
+  );
+}
+
+function isAdminTeamResponse(value: unknown): value is AdminTeamResponse {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    !Array.isArray(record.team) ||
+    !record.team.every(isAdminTeamMember) ||
+    typeof record.profilePhotosEnabled !== "boolean"
+  ) {
+    return false;
+  }
+  const team = record.team;
+  return team[0]?.role === "owner" &&
+    team.filter((member) => member.role === "owner").length === 1;
 }
 
 function isAdminWorksResponse(value: unknown): value is AdminWorksResponse {
@@ -350,12 +443,55 @@ function getAdminKey(): string {
   return currentAdminKey;
 }
 
+function clearAdminTeam(): void {
+  for (const objectUrl of teamPhotoObjectUrls) {
+    URL.revokeObjectURL(objectUrl);
+  }
+  teamPhotoObjectUrls.length = 0;
+  adminTeamContainer.replaceChildren();
+  adminEmployeeForm.reset();
+  adminTeamManagerPanel.hidden = true;
+  adminTeamManagerToggle.setAttribute("aria-expanded", "false");
+  window.mmdSetTranslatedText(
+    adminTeamManagerToggle,
+    "Show team manager",
+  );
+  window.mmdSetTranslatedText(adminTeamStatus, "");
+}
+
 function setAuthenticated(isAuthenticated: boolean): void {
   adminKeyForm.hidden = isAuthenticated;
   adminPanelElement.hidden = !isAuthenticated;
   if (isAuthenticated) {
     window.mmdSetTranslatedText(adminKeyStatus, "");
+  } else {
+    clearAdminTeam();
   }
+}
+
+async function throwApiError(response: Response): Promise<never> {
+  let message = window.mmdTranslateText("The server returned {status}.", {
+    status: response.status,
+  });
+  try {
+    const payload: unknown = await response.json();
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "error" in payload &&
+      typeof payload.error === "string"
+    ) {
+      message = payload.error;
+    }
+  } catch (error) {
+    console.error("Could not read the API error response:", error);
+  }
+
+  if (response.status === 401) {
+    currentAdminKey = "";
+    setAuthenticated(false);
+  }
+  throw new Error(message);
 }
 
 async function requestJson(
@@ -367,28 +503,7 @@ async function requestJson(
   const response = await fetch(url, { ...options, headers });
 
   if (!response.ok) {
-    let message = window.mmdTranslateText("The server returned {status}.", {
-      status: response.status,
-    });
-    try {
-      const payload: unknown = await response.json();
-      if (
-        typeof payload === "object" &&
-        payload !== null &&
-        "error" in payload &&
-        typeof payload.error === "string"
-      ) {
-        message = payload.error;
-      }
-    } catch (error) {
-      console.error("Could not read the API error response:", error);
-    }
-
-    if (response.status === 401) {
-      currentAdminKey = "";
-      setAuthenticated(false);
-    }
-    throw new Error(message);
+    await throwApiError(response);
   }
 
   if (response.status === 204) {
@@ -396,6 +511,16 @@ async function requestJson(
   }
 
   return response.json();
+}
+
+async function requestBlob(url: string): Promise<Blob> {
+  const headers = new Headers();
+  headers.set("X-Admin-Key", getAdminKey());
+  const response = await fetch(url, { headers });
+  if (!response.ok) {
+    await throwApiError(response);
+  }
+  return response.blob();
 }
 
 function getAnalyticsDateRange(): {
@@ -640,6 +765,272 @@ async function loadAdminWorks(): Promise<void> {
     throw new Error("The server returned recent work in an unexpected format.");
   }
   renderAdminWorks(result.works);
+}
+
+function createTeamField(
+  labelText: string,
+  id: string,
+  name: string,
+  type: string,
+  value = "",
+  required = false,
+  accept?: string,
+): HTMLDivElement {
+  const group = document.createElement("div");
+  group.className = "form-group";
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  window.mmdSetTranslatedText(label, labelText);
+  const input = document.createElement("input");
+  input.id = id;
+  input.name = name;
+  input.type = type;
+  input.required = required;
+  if (type === "file") {
+    input.accept = accept ?? "";
+  } else {
+    input.value = value;
+  }
+  if (name === "name") {
+    input.maxLength = 120;
+    input.autocomplete = "name";
+  } else if (name === "jobTitle") {
+    input.maxLength = 80;
+  } else if (name === "phone") {
+    input.maxLength = 40;
+    input.autocomplete = "tel";
+  }
+  group.append(label, input);
+  return group;
+}
+
+async function renderAdminTeam(
+  team: AdminTeamMember[],
+  profilePhotosEnabled: boolean,
+): Promise<void> {
+  for (const objectUrl of teamPhotoObjectUrls) {
+    URL.revokeObjectURL(objectUrl);
+  }
+  teamPhotoObjectUrls.length = 0;
+  adminTeamContainer.replaceChildren();
+
+  for (const member of team) {
+    const item = document.createElement("article");
+    item.className = `admin-team-member${member.role === "owner" ? " admin-team-owner" : ""}`;
+
+    const heading = document.createElement("div");
+    heading.className = "admin-team-card-heading";
+    const avatar = document.createElement("div");
+    avatar.className = "admin-team-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    if (profilePhotosEnabled && member.profilePhotoUrl) {
+      const image = document.createElement("img");
+      image.src = URL.createObjectURL(
+        await requestBlob(window.mmdApiUrl(member.profilePhotoUrl)),
+      );
+      image.alt = "";
+      teamPhotoObjectUrls.push(image.src);
+      avatar.append(image);
+    } else {
+      avatar.textContent = (member.name.trim().charAt(0) || "M").toUpperCase();
+    }
+
+    const details = document.createElement("div");
+    const name = document.createElement("h3");
+    name.textContent =
+      member.name || (member.role === "owner" ? "Owner" : "Team member");
+    name.setAttribute("translate", "no");
+    const role = document.createElement("span");
+    role.className = "admin-team-role";
+    window.mmdSetTranslatedText(
+      role,
+      member.role === "owner" ? "Owner" : "Employee",
+    );
+    details.append(name, role);
+
+    if (member.jobTitle) {
+      const jobTitle = document.createElement("p");
+      jobTitle.textContent = member.jobTitle;
+      jobTitle.setAttribute("translate", "no");
+      details.append(jobTitle);
+    }
+    if (member.phone) {
+      const phone = document.createElement("p");
+      window.mmdSetTranslatedText(phone, "Phone: {phone}", {
+        phone: member.phone,
+      });
+      details.append(phone);
+    }
+    heading.append(avatar, details);
+    item.append(heading);
+
+    if (member.role === "owner") {
+      const form = document.createElement("form");
+      form.className = "contact-form admin-team-profile-form";
+      const formHeading = document.createElement("h3");
+      window.mmdSetTranslatedText(formHeading, "Edit owner profile");
+      const nameField = createTeamField(
+        "Owner name",
+        "ownerName",
+        "name",
+        "text",
+        member.name,
+        true,
+      );
+      const jobTitleField = createTeamField(
+        "Job title",
+        "ownerJobTitle",
+        "jobTitle",
+        "text",
+        member.jobTitle,
+      );
+      const phoneField = createTeamField(
+        "Phone number (optional)",
+        "ownerPhone",
+        "phone",
+        "tel",
+        member.phone,
+      );
+      const photoField = createTeamField(
+        "Profile photo (optional; JPEG, PNG, or WebP; up to 6 MB)",
+        "ownerPhoto",
+        "photo",
+        "file",
+        "",
+        false,
+        "image/jpeg,image/png,image/webp",
+      );
+      const photoInput = photoField.querySelector<HTMLInputElement>("input");
+      if (!photoInput) {
+        throw new Error("The owner form is missing its profile-photo field.");
+      }
+      photoInput.disabled = !profilePhotosEnabled;
+      const photoNote = document.createElement("p");
+      window.mmdSetTranslatedText(
+        photoNote,
+        profilePhotosEnabled
+          ? "Leave the photo blank to keep the current profile photo."
+          : "Profile photos are unavailable until profile storage is configured.",
+      );
+      const saveButton = document.createElement("button");
+      saveButton.type = "submit";
+      saveButton.className = "btn";
+      window.mmdSetTranslatedText(saveButton, "Save owner profile");
+      form.append(
+        formHeading,
+        nameField,
+        jobTitleField,
+        phoneField,
+        photoField,
+        photoNote,
+        saveButton,
+      );
+      form.addEventListener("submit", (event: SubmitEvent) => {
+        event.preventDefault();
+        void saveOwnerProfile(form, saveButton);
+      });
+      item.append(form);
+    } else {
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "btn btn-danger";
+      window.mmdSetTranslatedText(removeButton, "Delete");
+      removeButton.addEventListener("click", () => {
+        void deleteTeamMember(member, removeButton);
+      });
+      item.append(removeButton);
+    }
+
+    adminTeamContainer.append(item);
+  }
+}
+
+async function loadAdminTeam(): Promise<boolean> {
+  window.mmdSetTranslatedText(adminTeamStatus, "Loading team profiles...");
+  try {
+    const result = await requestJson(adminTeamApiUrl);
+    if (!isAdminTeamResponse(result)) {
+      throw new Error("The server returned team profiles in an unexpected format.");
+    }
+    adminEmployeePhotoInput.disabled = !result.profilePhotosEnabled;
+    adminEmployeePhotoAvailability.hidden = result.profilePhotosEnabled;
+    await renderAdminTeam(result.team, result.profilePhotosEnabled);
+    window.mmdSetTranslatedText(adminTeamStatus, "");
+    return true;
+  } catch (error) {
+    console.error("Could not load team profiles:", error);
+    window.mmdSetTranslatedText(adminTeamStatus, "Could not load team profiles. {message}", {
+      message: error instanceof Error ? error.message : "Please try again.",
+    });
+    return false;
+  }
+}
+
+async function saveOwnerProfile(
+  form: HTMLFormElement,
+  button: HTMLButtonElement,
+): Promise<void> {
+  button.disabled = true;
+  window.mmdSetTranslatedText(adminTeamStatus, "Saving owner profile...");
+  try {
+    await requestJson(`${adminTeamApiUrl}/owner`, {
+      method: "PUT",
+      body: new FormData(form),
+    });
+    const refreshed = await loadAdminTeam();
+    window.mmdSetTranslatedText(
+      adminTeamStatus,
+      refreshed
+        ? "Owner profile saved."
+        : "Owner profile saved, but the team list could not be refreshed.",
+    );
+  } catch (error) {
+    console.error("Could not save the owner profile:", error);
+    window.mmdSetTranslatedText(
+      adminTeamStatus,
+      error instanceof Error ? error.message : "Could not save the owner profile.",
+    );
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function deleteTeamMember(
+  member: AdminTeamMember,
+  button: HTMLButtonElement,
+): Promise<void> {
+  if (
+    !window.confirm(
+      window.mmdTranslateText('Delete "{name}" from the team?', {
+        name: member.name,
+      }),
+    )
+  ) {
+    return;
+  }
+
+  button.disabled = true;
+  window.mmdSetTranslatedText(adminTeamStatus, "Deleting employee profile...");
+  try {
+    await requestJson(`${adminTeamApiUrl}/${encodeURIComponent(member.id)}`, {
+      method: "DELETE",
+    });
+    const refreshed = await loadAdminTeam();
+    window.mmdSetTranslatedText(
+      adminTeamStatus,
+      refreshed
+        ? "Employee profile deleted."
+        : "Employee profile deleted, but the team list could not be refreshed.",
+    );
+  } catch (error) {
+    console.error("Could not delete the employee profile:", error);
+    window.mmdSetTranslatedText(
+      adminTeamStatus,
+      error instanceof Error ? error.message : "Could not delete the employee profile.",
+    );
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function renderAdminQuotes(quotes: AdminQuote[]): void {
@@ -959,6 +1350,47 @@ adminLogoutButton.addEventListener("click", () => {
   adminAnalyticsPagesList.replaceChildren();
   window.mmdSetTranslatedText(adminAnalyticsStatus, "");
   setAuthenticated(false);
+});
+
+adminTeamManagerToggle.addEventListener("click", () => {
+  const expanded = adminTeamManagerToggle.getAttribute("aria-expanded") !== "true";
+  adminTeamManagerPanel.hidden = !expanded;
+  adminTeamManagerToggle.setAttribute("aria-expanded", String(expanded));
+  window.mmdSetTranslatedText(
+    adminTeamManagerToggle,
+    expanded ? "Hide team manager" : "Show team manager",
+  );
+  if (expanded) {
+    void loadAdminTeam();
+  }
+});
+
+adminEmployeeForm.addEventListener("submit", async (event: SubmitEvent) => {
+  event.preventDefault();
+  employeeAddButton.disabled = true;
+  window.mmdSetTranslatedText(adminTeamStatus, "Adding employee profile...");
+  try {
+    await requestJson(adminTeamApiUrl, {
+      method: "POST",
+      body: new FormData(adminEmployeeForm),
+    });
+    adminEmployeeForm.reset();
+    const refreshed = await loadAdminTeam();
+    window.mmdSetTranslatedText(
+      adminTeamStatus,
+      refreshed
+        ? "Employee profile added."
+        : "Employee profile added, but the team list could not be refreshed.",
+    );
+  } catch (error) {
+    console.error("Could not add the employee profile:", error);
+    window.mmdSetTranslatedText(
+      adminTeamStatus,
+      error instanceof Error ? error.message : "Could not add the employee profile.",
+    );
+  } finally {
+    employeeAddButton.disabled = false;
+  }
 });
 
 adminRefreshQuotesButton.addEventListener("click", () => {

@@ -28,7 +28,8 @@ const allowedServices = new Set([
   "other",
 ]);
 const quoteAlertRecipient = "mustaphajallow534@gmail.com";
-const quoteAdminUrl = "https://mmd-painting-deco-design.pages.dev/admin";
+const quoteAdminUrl =
+  "https://mmd-painting-deco-design-officiel-professionnel.pages.dev/admin";
 const apiSecurityHeaders = {
   "Cache-Control": "no-store",
   "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
@@ -927,6 +928,373 @@ async function deleteWork(request, env, encodedId) {
   return new Response(null, { status: 204, headers: apiSecurityHeaders });
 }
 
+function teamMemberResponse(member) {
+  return {
+    id: member.id,
+    name: member.name,
+    jobTitle: member.job_title,
+    phone: member.phone,
+    role: member.role,
+    profilePhotoUrl: member.profile_image_key
+      ? `/api/team/${encodeURIComponent(member.id)}/photo`
+      : null,
+  };
+}
+
+async function readTeamProfileForm(request) {
+  const contentType = request.headers
+    .get("content-type")
+    ?.split(";", 1)[0]
+    .trim()
+    .toLowerCase();
+  if (contentType !== "multipart/form-data") {
+    return {
+      error: errorResponse("Request must use multipart form data.", 415),
+    };
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? 0);
+  if (contentLength > maximumImageSize + 16 * 1024) {
+    return {
+      error: errorResponse("Image files must be 6 MB or smaller.", 413),
+    };
+  }
+
+  let formData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return {
+      error: errorResponse("Request must be valid multipart form data.", 400),
+    };
+  }
+
+  const name = readText(formData.get("name") ?? "", "Name", {
+    required: true,
+    maxLength: 120,
+  });
+  const jobTitle = readText(formData.get("jobTitle") ?? "", "Job title", {
+    maxLength: 80,
+  });
+  const phone = readText(formData.get("phone") ?? "", "Phone", {
+    maxLength: 40,
+  });
+  if (name.error || jobTitle.error || phone.error) {
+    return {
+      error: errorResponse(
+        name.error || jobTitle.error || phone.error,
+        400,
+      ),
+    };
+  }
+
+  const photoValue = formData.get("photo");
+  if (typeof photoValue === "string") {
+    return {
+      error: errorResponse("Profile photo must be an uploaded image.", 400),
+    };
+  }
+
+  let photo = null;
+  if (photoValue && !(photoValue.size === 0 && photoValue.name === "")) {
+    const extension = imageTypes.get(photoValue.type);
+    if (!extension) {
+      return {
+        error: errorResponse("Upload a JPEG, PNG, or WebP image.", 400),
+      };
+    }
+    if (photoValue.size > maximumImageSize) {
+      return {
+        error: errorResponse("Image files must be 6 MB or smaller.", 413),
+      };
+    }
+
+    const bytes = new Uint8Array(await photoValue.arrayBuffer());
+    if (!hasImageSignature(bytes, photoValue.type)) {
+      return {
+        error: errorResponse(
+          "The uploaded file does not match its JPEG, PNG, or WebP type.",
+          400,
+        ),
+      };
+    }
+    photo = { bytes, contentType: photoValue.type, extension };
+  }
+
+  return {
+    profile: { name: name.value, jobTitle: jobTitle.value, phone: phone.value },
+    photo,
+  };
+}
+
+async function getTeam(request, env) {
+  if (request.method === "GET") {
+    const authorizationError = await authorize(request, env);
+    if (authorizationError) {
+      return authorizationError;
+    }
+
+    const { results } = await env.DB.prepare(
+      `SELECT id, name, job_title, phone, profile_image_key, role
+       FROM team_members
+       ORDER BY CASE WHEN role = 'owner' THEN 0 ELSE 1 END, created_at ASC, id ASC`,
+    ).all();
+    return jsonResponse({
+      team: results.map(teamMemberResponse),
+      profilePhotosEnabled: Boolean(env.WORK_IMAGES),
+    });
+  }
+  if (request.method !== "POST") {
+    return methodNotAllowed("GET, POST");
+  }
+
+  const authorizationError = await authorize(request, env);
+  if (authorizationError) {
+    return authorizationError;
+  }
+  const parsed = await readTeamProfileForm(request);
+  if (parsed.error) {
+    return parsed.error;
+  }
+
+  const id = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+  let profileImageKey = null;
+  if (parsed.photo) {
+    if (!env.WORK_IMAGES) {
+      return errorResponse(
+        "Team profile photos are not configured. Configure the WORK_IMAGES R2 binding.",
+        503,
+      );
+    }
+    profileImageKey = `team/${crypto.randomUUID()}${parsed.photo.extension}`;
+    await env.WORK_IMAGES.put(profileImageKey, parsed.photo.bytes, {
+      httpMetadata: { contentType: parsed.photo.contentType },
+    });
+  }
+
+  try {
+    await env.DB.prepare(
+      `INSERT INTO team_members
+       (id, name, job_title, phone, profile_image_key, role, created_at)
+       VALUES (?, ?, ?, ?, ?, 'employee', ?)`,
+    )
+      .bind(
+        id,
+        parsed.profile.name,
+        parsed.profile.jobTitle,
+        parsed.profile.phone,
+        profileImageKey,
+        createdAt,
+      )
+      .run();
+  } catch (error) {
+    if (profileImageKey) {
+      try {
+        await env.WORK_IMAGES.delete(profileImageKey);
+      } catch (cleanupError) {
+        console.error(
+          "Could not remove a team photo after a failed database write.",
+          cleanupError,
+        );
+      }
+    }
+    throw error;
+  }
+
+  return jsonResponse(
+    {
+      member: teamMemberResponse({
+        id,
+        ...parsed.profile,
+        job_title: parsed.profile.jobTitle,
+        profile_image_key: profileImageKey,
+        role: "employee",
+      }),
+    },
+    201,
+  );
+}
+
+async function updateOwnerProfile(request, env) {
+  if (request.method !== "PUT") {
+    return methodNotAllowed("PUT");
+  }
+
+  const authorizationError = await authorize(request, env);
+  if (authorizationError) {
+    return authorizationError;
+  }
+  const parsed = await readTeamProfileForm(request);
+  if (parsed.error) {
+    return parsed.error;
+  }
+
+  const owner = await env.DB.prepare(
+    `SELECT id, profile_image_key
+     FROM team_members
+     WHERE id = 'owner' AND role = 'owner'`,
+  ).first();
+  if (!owner) {
+    return errorResponse("Owner profile was not found.", 404);
+  }
+
+  let profileImageKey = owner.profile_image_key;
+  let newProfileImageKey = null;
+  if (parsed.photo) {
+    if (!env.WORK_IMAGES) {
+      return errorResponse(
+        "Team profile photos are not configured. Configure the WORK_IMAGES R2 binding.",
+        503,
+      );
+    }
+    newProfileImageKey = `team/${crypto.randomUUID()}${parsed.photo.extension}`;
+    await env.WORK_IMAGES.put(newProfileImageKey, parsed.photo.bytes, {
+      httpMetadata: { contentType: parsed.photo.contentType },
+    });
+    profileImageKey = newProfileImageKey;
+  }
+
+  let updated;
+  try {
+    updated = await env.DB.prepare(
+      `UPDATE team_members
+       SET name = ?, job_title = ?, phone = ?, profile_image_key = ?
+       WHERE id = 'owner' AND role = 'owner'
+       RETURNING id, name, job_title, phone, profile_image_key, role`,
+    )
+      .bind(
+        parsed.profile.name,
+        parsed.profile.jobTitle,
+        parsed.profile.phone,
+        profileImageKey,
+      )
+      .first();
+  } catch (error) {
+    if (newProfileImageKey) {
+      try {
+        await env.WORK_IMAGES.delete(newProfileImageKey);
+      } catch (cleanupError) {
+        console.error(
+          "Could not remove a team photo after a failed database write.",
+          cleanupError,
+        );
+      }
+    }
+    throw error;
+  }
+  if (!updated) {
+    if (newProfileImageKey) {
+      await env.WORK_IMAGES.delete(newProfileImageKey);
+    }
+    return errorResponse("Owner profile was not found.", 404);
+  }
+  if (newProfileImageKey && owner.profile_image_key) {
+    await env.WORK_IMAGES.delete(owner.profile_image_key);
+  }
+
+  return jsonResponse({ member: teamMemberResponse(updated) });
+}
+
+async function getTeamProfilePhoto(request, env, encodedId) {
+  if (request.method !== "GET") {
+    return methodNotAllowed("GET");
+  }
+  const authorizationError = await authorize(request, env);
+  if (authorizationError) {
+    return authorizationError;
+  }
+  if (!env.WORK_IMAGES) {
+    return errorResponse(
+      "Team profile photos are not configured. Configure the WORK_IMAGES R2 binding.",
+      503,
+    );
+  }
+
+  let id;
+  try {
+    id = decodeURIComponent(encodedId);
+  } catch {
+    return errorResponse("Team profile photo not found.", 404);
+  }
+  const member = await env.DB.prepare(
+    "SELECT profile_image_key FROM team_members WHERE id = ?",
+  )
+    .bind(id)
+    .first();
+  if (!member?.profile_image_key) {
+    return errorResponse("Team profile photo not found.", 404);
+  }
+
+  const image = await env.WORK_IMAGES.get(member.profile_image_key);
+  if (!image) {
+    return errorResponse("Team profile photo not found.", 404);
+  }
+  const contentType = [...imageTypes].find(([, extension]) =>
+    member.profile_image_key.endsWith(extension),
+  )?.[0];
+  if (!contentType) {
+    return errorResponse("Team profile photo not found.", 404);
+  }
+
+  return new Response(image.body, {
+    headers: { ...apiSecurityHeaders, "Content-Type": contentType },
+  });
+}
+
+async function deleteTeamMember(request, env, encodedId) {
+  if (request.method !== "DELETE") {
+    return methodNotAllowed("DELETE");
+  }
+  const authorizationError = await authorize(request, env);
+  if (authorizationError) {
+    return authorizationError;
+  }
+
+  let id;
+  try {
+    id = decodeURIComponent(encodedId);
+  } catch {
+    return errorResponse("Team member not found.", 404);
+  }
+  if (id === "owner") {
+    return errorResponse("The owner profile cannot be deleted.", 403);
+  }
+
+  const member = await env.DB.prepare(
+    "SELECT id, role, profile_image_key FROM team_members WHERE id = ?",
+  )
+    .bind(id)
+    .first();
+  if (!member) {
+    return errorResponse("Team member not found.", 404);
+  }
+  if (member.role !== "employee") {
+    return errorResponse("The owner profile cannot be deleted.", 403);
+  }
+  if (member.profile_image_key && !env.WORK_IMAGES) {
+    return errorResponse(
+      "Team profile photos are not configured. Configure the WORK_IMAGES R2 binding.",
+      503,
+    );
+  }
+
+  const deleted = await env.DB.prepare(
+    `DELETE FROM team_members
+     WHERE id = ? AND role = 'employee'
+     RETURNING id`,
+  )
+    .bind(id)
+    .first();
+  if (!deleted) {
+    return errorResponse("Team member not found.", 404);
+  }
+  if (member.profile_image_key) {
+    await env.WORK_IMAGES.delete(member.profile_image_key);
+  }
+  return new Response(null, { status: 204, headers: apiSecurityHeaders });
+}
+
 function validateMutationOrigin(request) {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
     return null;
@@ -995,6 +1363,26 @@ export async function onRequest({ request, env }) {
       }
       const authorizationError = await authorize(request, env);
       return authorizationError ?? jsonResponse({ authenticated: true });
+    }
+
+    if (url.pathname === "/api/team") {
+      return await getTeam(request, env);
+    }
+    if (url.pathname === "/api/team/owner") {
+      if (request.method === "DELETE") {
+        return await deleteTeamMember(request, env, "owner");
+      }
+      return await updateOwnerProfile(request, env);
+    }
+    const teamPhotoMatch = url.pathname.match(
+      /^\/api\/team\/([^/]+)\/photo$/,
+    );
+    if (teamPhotoMatch) {
+      return await getTeamProfilePhoto(request, env, teamPhotoMatch[1]);
+    }
+    const teamMemberMatch = url.pathname.match(/^\/api\/team\/([^/]+)$/);
+    if (teamMemberMatch) {
+      return await deleteTeamMember(request, env, teamMemberMatch[1]);
     }
 
     const workMatch = url.pathname.match(/^\/api\/works\/([^/]+)$/);

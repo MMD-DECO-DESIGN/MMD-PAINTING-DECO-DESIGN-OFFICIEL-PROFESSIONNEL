@@ -43,82 +43,127 @@
                         <button id="adminLogout" type="button" class="btn btn-secondary">Lock admin</button>
                     </div>
 
-                    <section class="admin-current-work" aria-labelledby="analyticsHeading">
+                    <section class="admin-current-work" aria-labelledby="teamManagementHeading">
                         <div class="admin-heading">
-                            <h2 id="analyticsHeading">Website analytics</h2>
-                            <button id="refreshAnalytics" type="button" class="btn btn-secondary">Refresh analytics</button>
-                        </div>
-                        <p class="analytics-note">Page views count page loads. Estimated unique browsers use an anonymous browser ID, not an exact count of people; clearing browser storage or switching devices can affect the estimate. Tracking begins when this feature goes live; earlier visits are unavailable.</p>
-                        <div class="admin-analytics-controls">
-                            <div class="analytics-date-field">
-                                <label for="analyticsRange">Date range</label>
-                                <select id="analyticsRange">
-                                    <option value="7">Last 7 days</option>
-                                    <option value="30">Last 30 days</option>
-                                    <option value="365">Last year</option>
-                                    <option value="custom">Custom range</option>
-                                </select>
+                            <div>
+                                <h2 id="teamManagementHeading">Team management</h2>
+                                <p class="analytics-note">Manage the owner and employee profiles. Team details and profile photos are visible only to administrators.</p>
                             </div>
-                            <div id="analyticsCustomDates" class="analytics-custom-range" hidden>
-                                <div class="analytics-date-field">
-                                    <label for="analyticsStartDate">Start date</label>
-                                    <input id="analyticsStartDate" type="date">
+                            <button id="toggleTeamManager" type="button" class="btn btn-secondary" aria-expanded="false" aria-controls="teamManagementPanel">Show team manager</button>
+                        </div>
+                        <div id="teamManagementPanel" hidden>
+                            <p id="teamStatus" class="comment-status" role="status" aria-live="polite"></p>
+                            <div id="adminTeamList" class="admin-team-list"></div>
+                            <form id="employeeForm" class="contact-form admin-team-add-form">
+                                <h3>Add an employee</h3>
+                                <div class="form-group">
+                                    <label for="employeeName">Employee name</label>
+                                    <input id="employeeName" name="name" type="text" maxlength="120" autocomplete="name" required>
                                 </div>
-                                <div class="analytics-date-field">
-                                    <label for="analyticsEndDate">End date</label>
-                                    <input id="analyticsEndDate" type="date">
+                                <div class="form-group">
+                                    <label for="employeeJobTitle">Job title</label>
+                                    <input id="employeeJobTitle" name="jobTitle" type="text" maxlength="80">
                                 </div>
-                                <button id="applyAnalyticsRange" type="button" class="btn">Apply dates</button>
-                            </div>
-                        </div>
-                        <p id="analyticsStatus" class="comment-status" role="status" aria-live="polite"></p>
-                        <div id="analyticsSummary" class="analytics-summary" aria-live="polite"></div>
-                        <div class="analytics-details">
-                            <div role="region" aria-labelledby="analyticsDailyHeading">
-                                <h3 id="analyticsDailyHeading">Daily activity</h3>
-                                <ol id="analyticsDailyList" class="analytics-daily-list"></ol>
-                            </div>
-                            <div role="region" aria-labelledby="analyticsPagesHeading">
-                                <h3 id="analyticsPagesHeading">Most viewed pages</h3>
-                                <ol id="analyticsPagesList" class="analytics-pages-list"></ol>
-                            </div>
+                                <div class="form-group">
+                                    <label for="employeePhone">Phone number (optional)</label>
+                                    <input id="employeePhone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+                                </div>
+                                <div class="form-group">
+                                    <label for="employeePhoto">Profile photo (optional; JPEG, PNG, or WebP; up to 6 MB)</label>
+                                    <input id="employeePhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp" disabled>
+                                    <p id="employeePhotoAvailability" class="analytics-note" hidden>Profile photos are unavailable until profile storage is configured.</p>
+                                </div>
+                                <button type="submit" class="btn">Add employee</button>
+                            </form>
                         </div>
                     </section>
 
-                    <section class="admin-current-work" aria-labelledby="quoteRequestsHeading">
-                        <div class="admin-heading">
-                            <h2 id="quoteRequestsHeading">Quote requests</h2>
-                            <button id="refreshQuotes" type="button" class="btn btn-secondary">Refresh requests</button>
+                    <details class="admin-current-work admin-section-toggle">
+                        <summary><h2 id="analyticsHeading">Website analytics</h2></summary>
+                        <div class="admin-section-content">
+                            <div class="admin-heading">
+                                <button id="refreshAnalytics" type="button" class="btn btn-secondary">Refresh analytics</button>
+                            </div>
+                            <p class="analytics-note">Page views count page loads. Estimated unique browsers use an anonymous browser ID, not an exact count of people; clearing browser storage or switching devices can affect the estimate. Tracking begins when this feature goes live; earlier visits are unavailable.</p>
+                            <div class="admin-analytics-controls">
+                                <div class="analytics-date-field">
+                                    <label for="analyticsRange">Date range</label>
+                                    <select id="analyticsRange">
+                                        <option value="7">Last 7 days</option>
+                                        <option value="30">Last 30 days</option>
+                                        <option value="365">Last year</option>
+                                        <option value="custom">Custom range</option>
+                                    </select>
+                                </div>
+                                <div id="analyticsCustomDates" class="analytics-custom-range" hidden>
+                                    <div class="analytics-date-field">
+                                        <label for="analyticsStartDate">Start date</label>
+                                        <input id="analyticsStartDate" type="date">
+                                    </div>
+                                    <div class="analytics-date-field">
+                                        <label for="analyticsEndDate">End date</label>
+                                        <input id="analyticsEndDate" type="date">
+                                    </div>
+                                    <button id="applyAnalyticsRange" type="button" class="btn">Apply dates</button>
+                                </div>
+                            </div>
+                            <p id="analyticsStatus" class="comment-status" role="status" aria-live="polite"></p>
+                            <div id="analyticsSummary" class="analytics-summary" aria-live="polite"></div>
+                            <div class="analytics-details">
+                                <div role="region" aria-labelledby="analyticsDailyHeading">
+                                    <h3 id="analyticsDailyHeading">Daily activity</h3>
+                                    <ol id="analyticsDailyList" class="analytics-daily-list"></ol>
+                                </div>
+                                <div role="region" aria-labelledby="analyticsPagesHeading">
+                                    <h3 id="analyticsPagesHeading">Most viewed pages</h3>
+                                    <ol id="analyticsPagesList" class="analytics-pages-list"></ol>
+                                </div>
+                            </div>
                         </div>
-                        <p id="quoteStatus" class="comment-status" role="status" aria-live="polite"></p>
-                        <div id="adminQuotesList" class="admin-quotes-list"></div>
-                    </section>
+                    </details>
 
-                    <section class="admin-current-work" aria-labelledby="customerReviewsHeading">
-                        <div class="admin-heading">
-                            <h2 id="customerReviewsHeading">Customer reviews</h2>
-                            <button id="refreshReviews" type="button" class="btn btn-secondary">Refresh reviews</button>
+                    <details class="admin-current-work admin-section-toggle">
+                        <summary><h2 id="quoteRequestsHeading">Quote requests</h2></summary>
+                        <div class="admin-section-content">
+                            <div class="admin-heading">
+                                <button id="refreshQuotes" type="button" class="btn btn-secondary">Refresh requests</button>
+                            </div>
+                            <p id="quoteStatus" class="comment-status" role="status" aria-live="polite"></p>
+                            <div id="adminQuotesList" class="admin-quotes-list"></div>
                         </div>
-                        <p>New reviews are hidden until an admin approves them.</p>
-                        <p id="reviewStatus" class="comment-status" role="status" aria-live="polite"></p>
-                        <div id="adminReviewsList" class="admin-quotes-list"></div>
-                    </section>
+                    </details>
 
-                    <form id="workForm" class="contact-form">
-                        <h2>Upload project photos</h2>
-                        <div class="form-group">
-                            <label for="workImage">Choose project photos (JPEG, PNG, or WebP; up to 6 MB each)</label>
-                            <input type="file" id="workImage" name="image" accept="image/jpeg,image/png,image/webp" multiple required>
-                            <p>Choose photos from your phone. Titles will use each photo's file name.</p>
+                    <details class="admin-current-work admin-section-toggle">
+                        <summary><h2 id="customerReviewsHeading">Customer reviews</h2></summary>
+                        <div class="admin-section-content">
+                            <div class="admin-heading">
+                                <button id="refreshReviews" type="button" class="btn btn-secondary">Refresh reviews</button>
+                            </div>
+                            <p>New reviews are hidden until an admin approves them.</p>
+                            <p id="reviewStatus" class="comment-status" role="status" aria-live="polite"></p>
+                            <div id="adminReviewsList" class="admin-quotes-list"></div>
                         </div>
-                        <button type="submit" class="btn">Upload photos</button>
-                        <p id="workStatus" class="comment-status" role="status" aria-live="polite"></p>
-                    </form>
+                    </details>
 
-                    <div class="admin-current-work">
-                        <h2>Published projects</h2>
-                        <div id="adminWorksList" class="admin-works-list"></div>
-                    </div>
+                    <details class="admin-current-work admin-section-toggle">
+                        <summary><h2>Upload project photos</h2></summary>
+                        <form id="workForm" class="contact-form admin-section-content">
+                            <div class="form-group">
+                                <label for="workImage">Choose project photos (JPEG, PNG, or WebP; up to 6 MB each)</label>
+                                <input type="file" id="workImage" name="image" accept="image/jpeg,image/png,image/webp" multiple required>
+                                <p>Choose photos from your phone. Titles will use each photo's file name.</p>
+                            </div>
+                            <button type="submit" class="btn">Upload photos</button>
+                            <p id="workStatus" class="comment-status" role="status" aria-live="polite"></p>
+                        </form>
+                    </details>
+
+                    <details class="admin-current-work admin-section-toggle">
+                        <summary><h2>Published projects</h2></summary>
+                        <div class="admin-section-content">
+                            <div id="adminWorksList" class="admin-works-list"></div>
+                        </div>
+                    </details>
                 </div>
             </div>
         </section>

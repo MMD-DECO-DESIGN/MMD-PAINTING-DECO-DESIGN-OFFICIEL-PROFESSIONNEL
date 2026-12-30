@@ -35,7 +35,8 @@ configuration.
 
 ## API
 
-All responses are JSON. Request bodies must use `Content-Type: application/json`.
+JSON endpoints use `Content-Type: application/json`; admin photo-upload
+endpoints use multipart form data. Protected image routes return image data.
 
 ### `POST /api/quotes`
 
@@ -145,6 +146,31 @@ server or its CORS settings.
 The recent-project gallery and admin uploader use the same API URL helper.
 Cloudflare stores project records in D1 and uploaded images in R2; the admin key
 is configured as a Pages secret and is never included in the frontend.
+
+### Team profiles
+
+The admin dashboard's Team management toggle keeps owner and employee profiles
+private. Migration `0006_team_members.sql` creates Mustapha Jallow's owner
+profile and seeds the 14 supplied workers in their requested order. The owner
+stays first and cannot be deleted. Admins can update the owner's name, job
+title, optional phone number, and optional profile photo; employee profiles can
+be added or deleted. All admin dashboard sections are collapsible, and all team
+endpoints, including profile-photo requests, require the `X-Admin-Key` header.
+Phone numbers and photos are optional when creating profiles. Production stores
+profile records in D1 and photos in the private `WORK_IMAGES` R2 binding; local
+development seeds the same roster in `backend/data/team-members.json` and keeps
+profile photos outside the public `/uploads/` directory. If the production
+Pages project has no `WORK_IMAGES` R2 binding, photo inputs are disabled in the
+admin UI while names and phone numbers remain manageable.
+
+The protected API provides `GET` and `POST /api/team`, `PUT /api/team/owner`,
+`DELETE /api/team/:id`, and `GET /api/team/:id/photo`. Phone numbers and profile
+photos are not returned by any public endpoint.
+
+Apply the team-members migration to the existing production D1 database before
+deploying the updated admin page. Confirm that Wrangler is configured with the
+database ID already bound to the `DB` Pages binding; the migration must not be
+applied to a newly created or unrelated database.
 
 ## Storage note
 

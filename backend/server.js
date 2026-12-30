@@ -9,6 +9,7 @@ import { createJsonStore } from "./lib/jsonStore.js";
 import { createCommentsRouter } from "./routes/comments.js";
 import { createAnalyticsRouter } from "./routes/analytics.js";
 import { createQuotesRouter } from "./routes/quotes.js";
+import { createTeamRouter } from "./routes/team.js";
 import { createWorksRouter } from "./routes/works.js";
 
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -16,6 +17,7 @@ const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 export function createApp({
   dataDirectory = path.join(backendDirectory, "data"),
   uploadsDirectory = path.join(backendDirectory, "uploads"),
+  profilePhotosDirectory = path.join(dataDirectory, "team-profile-photos"),
   adminApiKey = process.env.ADMIN_API_KEY,
 } = {}) {
   const app = express();
@@ -65,7 +67,7 @@ export function createApp({
         error.status = 403;
         return callback(error);
       },
-      methods: ["GET", "POST", "DELETE", "OPTIONS"],
+      methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "X-Admin-Key"],
     }),
   );
@@ -119,6 +121,14 @@ export function createApp({
       store: createJsonStore(path.join(dataDirectory, "works.json")),
       adminApiKey,
       uploadsDirectory,
+    }),
+  );
+  app.use(
+    "/api/team",
+    createTeamRouter({
+      store: createJsonStore(path.join(dataDirectory, "team-members.json")),
+      adminApiKey,
+      profilePhotosDirectory,
     }),
   );
 
