@@ -421,6 +421,134 @@ test("publishes and deletes authorized recent work", async () => {
   assert.equal((await fetch(`${baseUrl}${work.imageUrl}`)).status, 404);
 });
 
+test("manages protected employee profiles while keeping the owner first", async () => {
+  const unauthorized = await fetch(`${baseUrl}/api/team`);
+  assert.equal(unauthorized.status, 401);
+
+  const formData = new FormData();
+  formData.set("name", "Awa Jallow");
+  formData.set("jobTitle", "Painter");
+  const created = await fetch(`${baseUrl}/api/team`, {
+    method: "POST",
+    headers: { "X-Admin-Key": adminApiKey },
+    body: formData,
+  });
+  assert.equal(created.status, 201);
+  const { member } = await created.json();
+  assert.equal(member.name, "Awa Jallow");
+  assert.equal(member.phone, "");
+  assert.equal(member.role, "employee");
+
+  const listed = await fetch(`${baseUrl}/api/team`, {
+    headers: { "X-Admin-Key": adminApiKey },
+  });
+  assert.equal(listed.status, 200);
+  const listedResponse = await listed.json();
+  assert.equal(listedResponse.profilePhotosEnabled, true);
+  const listedTeam = listedResponse.team;
+  assert.equal(listedTeam[0].id, "owner");
+  assert.equal(listedTeam[0].name, "Mustapha Jallow");
+  assert.deepEqual(
+    listedTeam.slice(1, -1).map(({ name }) => name),
+    [
+      "Lamin Saidy",
+      "Awa Sarr",
+      "Kabba Jane",
+      "Mady Jane",
+      "Yankuba Suwareh",
+      "Kanni Susso",
+      "Kaddy Camara",
+      "Ndey Jammeh",
+      "Bintou Barry",
+      "Kaddy Sanyang",
+      "Abubacarr Ceesay",
+      "Fulaymata Kassama",
+      "Kaddy Saidy",
+      "Nyima Ngum",
+    ],
+  );
+  assert.equal(listedTeam.at(-1).id, member.id);
+
+  const ownerProfile = new FormData();
+  ownerProfile.set("name", "Mustapha Jallow");
+  ownerProfile.set("jobTitle", "Owner");
+  ownerProfile.set("phone", "+220 5550102");
+  const updatedOwner = await fetch(`${baseUrl}/api/team/owner`, {
+    method: "PUT",
+    headers: { "X-Admin-Key": adminApiKey },
+    body: ownerProfile,
+  });
+  assert.equal(updatedOwner.status, 200);
+  assert.equal((await updatedOwner.json()).member.name, "Mustapha Jallow");
+
+  const deleteOwner = await fetch(`${baseUrl}/api/team/owner`, {
+    method: "DELETE",
+    headers: { "X-Admin-Key": adminApiKey },
+  });
+  assert.equal(deleteOwner.status, 403);
+
+  const deleteEmployee = await fetch(`${baseUrl}/api/team/${member.id}`, {
+    method: "DELETE",
+    headers: { "X-Admin-Key": adminApiKey },
+  });
+  assert.equal(deleteEmployee.status, 204);
+});
+
+test("serves team photos only to admins and removes private photos with profiles", async () => {
+  const formData = new FormData();
+  formData.set("name", "Photo Test");
+  formData.set("jobTitle", "Painter");
+  formData.set("phone", "+220 5550103");
+  formData.set(
+    "photo",
+    new Blob(
+      [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00])],
+      { type: "image/png" },
+    ),
+    "profile.png",
+  );
+
+  const created = await fetch(`${baseUrl}/api/team`, {
+    method: "POST",
+    headers: { "X-Admin-Key": adminApiKey },
+    body: formData,
+  });
+  assert.equal(created.status, 201);
+  const { member } = await created.json();
+
+  const unauthorizedPhoto = await fetch(`${baseUrl}${member.profilePhotoUrl}`);
+  assert.equal(unauthorizedPhoto.status, 401);
+
+  const photo = await fetch(`${baseUrl}${member.profilePhotoUrl}`, {
+    headers: { "X-Admin-Key": adminApiKey },
+  });
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get("content-type"), "image/png");
+  assert.equal(photo.headers.get("cache-control"), "no-store");
+
+  const savedProfiles = JSON.parse(
+    readFileSync(path.join(dataDirectory, "team-members.json"), "utf8"),
+  );
+  const savedMember = savedProfiles.find((entry) => entry.id === member.id);
+  assert.ok(savedMember.profilePhotoKey);
+  assert.equal(
+    (await fetch(`${baseUrl}/uploads/${savedMember.profilePhotoKey}`)).status,
+    404,
+  );
+
+  const deleted = await fetch(`${baseUrl}/api/team/${member.id}`, {
+    method: "DELETE",
+    headers: { "X-Admin-Key": adminApiKey },
+  });
+  assert.equal(deleted.status, 204);
+  assert.equal(
+    (await fetch(`${baseUrl}${member.profilePhotoUrl}`, {
+      headers: { "X-Admin-Key": adminApiKey },
+    })).status,
+    404,
+  );
+});
+
 test("rejects files that do not match their claimed image type", async () => {
   const formData = new FormData();
   formData.set("title", "Not an image");
