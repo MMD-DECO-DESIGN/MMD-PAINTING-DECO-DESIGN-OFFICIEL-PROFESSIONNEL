@@ -1,4 +1,4 @@
-const cacheName = "mmd-static-v5";
+const cacheName = "mmd-static-v6";
 const appShell = [
   "/",
   "/index.html",
@@ -25,7 +25,7 @@ const appShell = [
   "/images/app-icon-192.png",
   "/images/app-icon-512.png",
   "/images/app-icon-maskable-512.png",
-  "/images/whatsapp-qr.png",
+  "/images/whatsapp-qr.png",  "/images/recent-team-project.png",  "/images/recent-painting-projects.png",
   "/images/recent-wall-preparation.webp",
   "/images/recent-wall-preparation.png",
   "/images/recent-smooth-wall-finishing.webp",
