@@ -17,6 +17,14 @@ const contentTypes = new Map([
   [".webp", "image/webp"],
   [".webmanifest", "application/manifest+json; charset=utf-8"],
 ]);
+const cleanPagePaths = new Map([
+  ["/about", "/about.html"],
+  ["/service", "/service.html"],
+  ["/portfolio", "/portfolio.html"],
+  ["/comments", "/comments.html"],
+  ["/contact", "/contact.html"],
+  ["/terms", "/terms.html"],
+]);
 const port = Number(process.env.FRONTEND_PORT ?? 8000);
 const host = process.env.FRONTEND_HOST ?? "0.0.0.0";
 
@@ -33,7 +41,14 @@ const server = createServer(async (request, response) => {
   try {
     const requestUrl = new URL(request.url ?? "/", "http://localhost");
     const pathname = decodeURIComponent(requestUrl.pathname);
-    const relativePath = pathname === "/" ? "/index.html" : pathname;
+    const pagePath =
+      pathname.endsWith("/") && pathname !== "/"
+        ? pathname.slice(0, -1)
+        : pathname;
+    const relativePath =
+      pagePath === "/"
+        ? "/index.html"
+        : cleanPagePaths.get(pagePath) ?? pathname;
     const filePath = path.resolve(frontendDirectory, `.${relativePath}`);
     const localPath = path.relative(frontendDirectory, filePath);
 

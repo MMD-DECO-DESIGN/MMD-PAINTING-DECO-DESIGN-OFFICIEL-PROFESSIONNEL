@@ -34,16 +34,16 @@
     <header>
         <div class="container">
             <nav class="navbar">
-                <a href="index.html" class="logo">
-                    <img src="images/mmd-deco-logo.svg" alt="MMD DECO Design Official">
+                <a href="/" class="logo">
+                    <img src="/images/mmd-deco-logo.svg" alt="MMD DECO Design Official">
                 </a>
                 <ul class="nav-links" id="navLinks">
-                    <li><a href="index.html">Home</a></li>
-                    <li><a href="about.html">About</a></li>
-                    <li><a href="service.html">Services</a></li>
-                    <li><a href="portfolio.html" class="active">Our Work</a></li>
-                    <li><a href="comments.html">Reviews</a></li>
-                    <li><a href="contact.html">Contact</a></li>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/about">About</a></li>
+                    <li><a href="/service">Services</a></li>
+                    <li><a href="/portfolio" class="active">Our Work</a></li>
+                    <li><a href="/comments">Reviews</a></li>
+                    <li><a href="/contact">Contact</a></li>
                     <li class="language-switch">
                         <label for="siteLanguage">Language</label>
                         <select id="siteLanguage" aria-label="Choose language">
@@ -86,7 +86,7 @@
                         <p class="project-feature-category">Decorative Finishes</p>
                         <h3>Gold &amp; Teal Feature Wall</h3>
                         <p>A bold teal feature wall, gold detailing, and a finished decorative ceiling.</p>
-                        <a class="btn" href="contact.html">Request Free Quote</a>
+                        <a class="btn" href="/contact">Request Free Quote</a>
                     </div>
                 </article>
             </div>
@@ -96,10 +96,77 @@
             <div class="container">
                 <div class="section-title">
                     <h2>More Recent Projects</h2>
-                    <p>More projects will appear here as they are added.</p>
+                    <p>A selection of painting, surface preparation, and decorative finishes by the MMD team.</p>
                 </div>
-                <p id="worksStatus" class="comment-status" role="status" aria-live="polite">Loading more recent work...</p>
-                <div class="portfolio-grid" id="worksGrid" aria-live="polite"></div>
+                <p id="worksStatus" class="comment-status" role="status" aria-live="polite">Selected recent projects from the MMD team.</p>
+                <div class="portfolio-grid" id="worksGrid" aria-live="polite">
+                    <article class="portfolio-item">
+                        <picture>
+                            <source srcset="/images/recent-wall-preparation.webp" type="image/webp">
+                            <img src="/images/recent-wall-preparation.png" alt="MMD team preparing and sanding an interior wall" width="768" height="1024" loading="lazy">
+                        </picture>
+                        <div class="portfolio-overlay">
+                            <h3>Interior Wall Sanding</h3>
+                            <p>Surface Preparation</p>
+                            <p>Sanding and smoothing an interior wall as part of surface preparation.</p>
+                        </div>
+                    </article>
+                    <article class="portfolio-item">
+                        <picture>
+                            <source srcset="/images/recent-smooth-wall-finishing.webp" type="image/webp">
+                            <img src="/images/recent-smooth-wall-finishing.png" alt="The team painting a smooth interior ceiling" width="768" height="1024" loading="lazy">
+                        </picture>
+                        <div class="portfolio-overlay">
+                            <h3>Ceiling Painting in Progress</h3>
+                            <p>Interior Painting</p>
+                            <p>The team applies an even coat to a finished interior ceiling.</p>
+                        </div>
+                    </article>
+                    <article class="portfolio-item">
+                        <picture>
+                            <source srcset="/images/recent-team-preparation.webp" type="image/webp">
+                            <img src="/images/recent-team-preparation.png" alt="MMD team ready for a painting and decoration project" width="768" height="1024" loading="lazy">
+                        </picture>
+                        <div class="portfolio-overlay">
+                            <h3>MMD Painting Team</h3>
+                            <p>Team at Work</p>
+                            <p>The MMD team ready for a painting and decoration project.</p>
+                        </div>
+                    </article>
+                    <article class="portfolio-item">
+                        <picture>
+                            <source srcset="/images/recent-ceiling-medallion.webp" type="image/webp">
+                            <img src="/images/recent-ceiling-medallion.png" alt="Applying a gold finish to an ornamental ceiling medallion" width="768" height="1024" loading="lazy">
+                        </picture>
+                        <div class="portfolio-overlay">
+                            <h3>Ceiling Medallion Finishing</h3>
+                            <p>Decorative Finishes</p>
+                            <p>Applying a gold finish to an ornamental ceiling medallion.</p>
+                        </div>
+                    </article>
+                    <article class="portfolio-item">
+                        <picture>
+                            <source srcset="/images/recent-exterior-painting.webp" type="image/webp">
+                            <img src="/images/recent-exterior-painting.png" alt="The MMD crew preparing and painting an exterior facade" width="768" height="1024" loading="lazy">
+                        </picture>
+                        <div class="portfolio-overlay">
+                            <h3>Exterior Painting Team</h3>
+                            <p>Exterior Painting</p>
+                            <p>The crew prepares and paints an exterior facade.</p>
+                        </div>
+                    </article>
+                    <article class="portfolio-item">
+                        <picture>
+                            <source srcset="/images/recent-archway-finishing.webp" type="image/webp">
+                            <img src="/images/recent-archway-finishing.png" alt="Gold-trimmed arches and polished decorative finishes" width="768" height="1024" loading="lazy">
+                        </picture>
+                        <div class="portfolio-overlay">
+                            <h3>Decorative Archway Project</h3>
+                            <p>Decorative Finishes</p>
+                            <p>Gold-trimmed arches and polished finishes brighten this interior.</p>
+                        </div>
+                    </article>
+                </div>
             </div>
         </section>
     </main>
@@ -108,7 +175,7 @@
         <div class="container">
             <div class="footer-grid">
                 <div class="footer-brand">
-                    <img class="footer-logo" src="images/mmd-deco-logo.svg" alt="MMD DECO Design Official">
+                    <img class="footer-logo" src="/images/mmd-deco-logo.svg" alt="MMD DECO Design Official">
                     <h3>MMD PAINTING</h3>
                     <p>DECO.DESIGN.OFFICIEL.PROFESSIONNEL.</p>
                     <nav class="social-links" aria-label="Social profiles">
@@ -121,22 +188,22 @@
                 <div class="footer-links">
                     <h4>Quick Links</h4>
                     <ul>
-                        <li><a href="index.html">Home</a></li>
-                        <li><a href="about.html">About</a></li>
-                        <li><a href="service.html">Services</a></li>
-                        <li><a href="portfolio.html">Our Work</a></li>
-                        <li><a href="comments.html">Reviews</a></li>
-                        <li><a href="contact.html">Contact</a></li>
-                        <li><a href="terms.html">Terms &amp; Conditions</a></li>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/about">About</a></li>
+                        <li><a href="/service">Services</a></li>
+                        <li><a href="/portfolio">Our Work</a></li>
+                        <li><a href="/comments">Reviews</a></li>
+                        <li><a href="/contact">Contact</a></li>
+                        <li><a href="/terms">Terms &amp; Conditions</a></li>
                     </ul>
                 </div>
                 <div class="footer-links">
                     <h4>Services</h4>
                     <ul>
-                        <li><a href="service.html">Interior Painting</a></li>
-                        <li><a href="service.html">Exterior Painting</a></li>
-                        <li><a href="service.html">Commercial</a></li>
-                        <li><a href="service.html">Decoration &amp; Design</a></li>
+                        <li><a href="/service">Interior Painting</a></li>
+                        <li><a href="/service">Exterior Painting</a></li>
+                        <li><a href="/service">Commercial</a></li>
+                        <li><a href="/service">Decoration &amp; Design</a></li>
                     </ul>
                 </div>
                 <div class="footer-links">

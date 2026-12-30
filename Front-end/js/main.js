@@ -13,6 +13,10 @@ function setNavigationOpen(isOpen) {
     hamburgerButton.classList.toggle("active", isOpen);
     navigationLinks.classList.toggle("active", isOpen);
     hamburgerButton.setAttribute("aria-expanded", String(isOpen));
+    hamburgerButton.setAttribute("aria-label", isOpen ? "Close navigation menu" : "Open navigation menu");
+    if (isOpen) {
+        navigationLinks.querySelector("a")?.focus();
+    }
 }
 hamburgerButton.addEventListener("click", () => {
     setNavigationOpen(!hamburgerButton.classList.contains("active"));
@@ -21,6 +25,14 @@ navigationLinks.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
         setNavigationOpen(false);
     });
+});
+document.addEventListener("click", (event) => {
+    if (hamburgerButton.classList.contains("active") &&
+        event.target instanceof Node &&
+        !navigationLinks.contains(event.target) &&
+        !hamburgerButton.contains(event.target)) {
+        setNavigationOpen(false);
+    }
 });
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && hamburgerButton.classList.contains("active")) {

@@ -16,6 +16,13 @@ function setNavigationOpen(isOpen: boolean): void {
   hamburgerButton.classList.toggle("active", isOpen);
   navigationLinks.classList.toggle("active", isOpen);
   hamburgerButton.setAttribute("aria-expanded", String(isOpen));
+  hamburgerButton.setAttribute(
+    "aria-label",
+    isOpen ? "Close navigation menu" : "Open navigation menu",
+  );
+  if (isOpen) {
+    navigationLinks.querySelector<HTMLAnchorElement>("a")?.focus();
+  }
 }
 
 hamburgerButton.addEventListener("click", () => {
@@ -26,6 +33,17 @@ navigationLinks.querySelectorAll("a").forEach((link) => {
   link.addEventListener("click", () => {
     setNavigationOpen(false);
   });
+});
+
+document.addEventListener("click", (event: MouseEvent) => {
+  if (
+    hamburgerButton.classList.contains("active") &&
+    event.target instanceof Node &&
+    !navigationLinks.contains(event.target) &&
+    !hamburgerButton.contains(event.target)
+  ) {
+    setNavigationOpen(false);
+  }
 });
 
 document.addEventListener("keydown", (event: KeyboardEvent) => {

@@ -752,7 +752,7 @@ section {
 /* ========== PORTFOLIO ========== */
 .portfolio-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 24px;
 }
 
@@ -760,7 +760,7 @@ section {
     position: relative;
     border-radius: var(--radius);
     overflow: hidden;
-    height: 290px;
+    height: 320px;
     box-shadow: var(--shadow);
     cursor: pointer;
 }
@@ -800,6 +800,7 @@ section {
     opacity: 1;
 }
 
+.portfolio-overlay h3,
 .portfolio-overlay h4 {
     color: white;
     font-size: 1.3rem;
@@ -1789,6 +1790,10 @@ footer {
 }
 
 @media (max-width: 768px) {
+    html {
+        overflow-x: clip;
+    }
+
     .hamburger {
         display: flex;
     }
@@ -1797,11 +1802,15 @@ footer {
         position: fixed;
         top: 0;
         right: 0;
-        width: 280px;
+        width: min(320px, 86vw);
         height: 100vh;
+        height: 100dvh;
+        max-height: 100vh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
         background: white;
         flex-direction: column;
-        padding: 100px 40px 40px;
+        padding: max(100px, calc(env(safe-area-inset-top) + 72px)) 28px calc(32px + env(safe-area-inset-bottom));
         gap: 28px;
         box-shadow: -10px 0 30px rgba(0, 0, 0, 0.1);
         transform: translateX(100%);
@@ -1860,8 +1869,8 @@ footer {
     }
 
     .logo img {
-        width: 170px;
-        height: 46px;
+        width: clamp(128px, 42vw, 160px);
+        height: 44px;
     }
 
     .install-app-button {

@@ -1,13 +1,13 @@
-const cacheName = "mmd-static-v4";
+const cacheName = "mmd-static-v5";
 const appShell = [
   "/",
   "/index.html",
-  "/about.html",
-  "/service.html",
-  "/portfolio.html",
-  "/comments.html",
-  "/contact.html",
-  "/terms.html",
+  "/about",
+  "/service",
+  "/portfolio",
+  "/comments",
+  "/contact",
+  "/terms",
   "/style.css",
   "/manifest.webmanifest",
   "/js/language.js",
@@ -26,6 +26,18 @@ const appShell = [
   "/images/app-icon-512.png",
   "/images/app-icon-maskable-512.png",
   "/images/whatsapp-qr.png",
+  "/images/recent-wall-preparation.webp",
+  "/images/recent-wall-preparation.png",
+  "/images/recent-smooth-wall-finishing.webp",
+  "/images/recent-smooth-wall-finishing.png",
+  "/images/recent-team-preparation.webp",
+  "/images/recent-team-preparation.png",
+  "/images/recent-ceiling-medallion.webp",
+  "/images/recent-ceiling-medallion.png",
+  "/images/recent-exterior-painting.webp",
+  "/images/recent-exterior-painting.png",
+  "/images/recent-archway-finishing.webp",
+  "/images/recent-archway-finishing.png",
 ];
 
 self.addEventListener("install", (event) => {

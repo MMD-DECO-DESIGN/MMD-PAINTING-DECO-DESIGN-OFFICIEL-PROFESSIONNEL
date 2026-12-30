@@ -54,7 +54,6 @@ const mmdFrenchTranslations = {
     "See More of Our Work": "Voir plus de nos réalisations",
     "More Recent Projects": "Autres projets récents",
     "More recent projects will appear here as they are added.": "D'autres projets récents apparaîtront ici au fur et à mesure.",
-    "Loading more recent work...": "Chargement d'autres réalisations récentes...",
     "Meet the Team Behind the Work": "Rencontrez l'équipe qui réalise les travaux",
     "Our team of 12 works together on painting, decoration, and design projects.": "Notre équipe de 12 personnes travaille ensemble sur des projets de peinture, de décoration et de design.",
     "We serve homes and businesses across The Gambia and Senegal, from preparation through the final review.": "Nous servons les particuliers et les entreprises en Gambie et au Sénégal, de la préparation jusqu'à la vérification finale.",

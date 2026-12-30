@@ -25,15 +25,18 @@ function renderWorks(works) {
     if (!(worksGrid instanceof HTMLElement)) {
         return;
     }
-    worksGrid.replaceChildren();
     for (const work of works) {
-        const item = document.createElement("article");
-        item.className = "portfolio-item";
-        const picture = document.createElement("picture");
         const isStaticImage = work.imageUrl.startsWith("/images/");
         const imageUrl = isStaticImage
             ? new URL(work.imageUrl, window.location.origin).toString()
             : window.mmdApiUrl(work.imageUrl);
+        const isAlreadyDisplayed = Array.from(worksGrid.querySelectorAll(".portfolio-item img")).some((image) => image.src === imageUrl);
+        if (isAlreadyDisplayed) {
+            continue;
+        }
+        const item = document.createElement("article");
+        item.className = "portfolio-item";
+        const picture = document.createElement("picture");
         if (isStaticImage && work.imageUrl.endsWith(".png")) {
             const source = document.createElement("source");
             source.type = "image/webp";

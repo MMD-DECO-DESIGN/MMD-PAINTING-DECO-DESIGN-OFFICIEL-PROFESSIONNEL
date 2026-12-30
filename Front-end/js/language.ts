@@ -81,7 +81,6 @@ const mmdFrenchTranslations: Record<string, string> = {
   "More Recent Projects": "Autres projets récents",
   "More recent projects will appear here as they are added.":
     "D'autres projets récents apparaîtront ici au fur et à mesure.",
-  "Loading more recent work...": "Chargement d'autres réalisations récentes...",
   "Meet the Team Behind the Work": "Rencontrez l'équipe qui réalise les travaux",
   "Our team of 12 works together on painting, decoration, and design projects.":
     "Notre équipe de 12 personnes travaille ensemble sur des projets de peinture, de décoration et de design.",
